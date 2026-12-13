@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CXC study tutor</title>
+<meta name="description" content="An AI tutor for Year 10 students in the Cayman Islands preparing for early CSEC (CXC) exams in Mathematics, English A, Integrated Science and Social Studies.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap">
+<style>
+/* Layout idea: an exercise book. Topic index down the left margin, the lesson on plain paper,
+   key ideas marked with a highlighter stripe. One quiet teal for controls, yellow only for key ideas. */
+:root{
+  --paper:#f6f8f7;
+  --panel:#eaf0ee;
+  --ink:#14252b;
+  --muted:#56686c;
+  --line:#cfdad7;
+  --accent:#0b6f72;
+  --accent-ink:#ffffff;
+  --accent-soft:#d9ecea;
+  --mark:#ffe27a;
+  --mark-ink:#2b2400;
+  --warn:#a8321f;
+  --font-display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --font-body:"Atkinson Hyperlegible",Verdana,system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#0f1a1d; --panel:#16252a; --ink:#e6efed; --muted:#9bb0b1; --line:#2a3d42;
+    --accent:#4cc2bd; --accent-ink:#06201f; --accent-soft:#1c3a3b;
+    --mark:#5c4d0c; --mark-ink:#fff3c2; --warn:#ff9a85;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:17px;line-height:1.55}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.app{height:100%;display:grid;grid-template-columns:300px minmax(0,1fr)}
+.side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:18px;padding:20px 16px;overflow-y:auto;min-height:0}
+.brand h1{font-family:var(--font-display);font-size:1.45rem;line-height:1.1;margin:0;font-weight:700;letter-spacing:-0.01em}
+.brand p{margin:4px 0 0;color:var(--muted);font-size:.85rem}
+.label{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 8px;font-weight:700}
+.subjects{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.subjects button{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:8px 6px;cursor:pointer;font-size:.9rem;font-weight:700}
+.subjects button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.topics{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.topics button{width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;padding:7px 10px;cursor:pointer;font-size:.95rem;border-radius:0 6px 6px 0;display:flex;gap:10px}
+.topics button .n{color:var(--muted);font-variant-numeric:tabular-nums;min-width:1.3em}
+.topics button:hover{background:var(--accent-soft)}
+.topics button[aria-current="true"]{border-left-color:var(--accent);background:var(--accent-soft);font-weight:700}
+.own{display:flex;gap:6px}
+.own input{flex:1;min-width:0;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:8px 10px;font-size:.92rem}
+.own button,.ghost{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:8px 12px;cursor:pointer;font-size:.9rem}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:6px}
+.keystate{font-size:.8rem;color:var(--muted);margin:0}
+.keystate.missing{color:var(--warn);font-weight:700}
+
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.now{padding:14px 24px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.now .sub{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);font-weight:700}
+.now h2{font-family:var(--font-display);font-size:1.25rem;margin:0;font-weight:700;text-wrap:balance}
+.chat{flex:1;overflow-y:auto;min-height:0;padding:24px}
+.thread{max-width:68ch;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.msg.you{align-self:flex-end;background:var(--accent-soft);border-radius:14px 14px 2px 14px;padding:10px 14px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.tutor{border-left:3px solid var(--accent);padding-left:16px;overflow-wrap:anywhere}
+.msg.tutor .who{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-bottom:4px}
+.body>*:first-child{margin-top:0}.body>*:last-child{margin-bottom:0}
+.body h1,.body h2,.body h3,.body h4{font-family:var(--font-display);font-size:1.12rem;margin:1.2em 0 .4em;line-height:1.25;text-wrap:balance}
+.body p{margin:.6em 0}
+.body ol,.body ul{padding-left:1.4em;margin:.6em 0}
+.body li{margin:.3em 0}
+.body blockquote{margin:.9em 0;padding:10px 14px;background:var(--mark);color:var(--mark-ink);border-radius:4px}
+.body blockquote p{margin:.2em 0}
+.body code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--panel);padding:1px 5px;border-radius:4px}
+.body pre{background:var(--panel);padding:12px;border-radius:8px;overflow-x:auto}
+.body pre code{background:none;padding:0}
+.body .tw{overflow-x:auto}
+.body table{border-collapse:collapse;font-variant-numeric:tabular-nums}
+.body th,.body td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+.body th{background:var(--panel)}
+.body a{color:var(--accent)}
+.body.plain{white-space:pre-wrap}
+.err{color:var(--warn);font-size:.95rem}
+.starters{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.starters button{border:1px solid var(--accent);color:var(--accent);background:none;border-radius:999px;padding:6px 14px;cursor:pointer;font-size:.92rem}
+.starters button:hover{background:var(--accent-soft)}
+
+.dock{border-top:1px solid var(--line);padding:12px 24px 16px;background:var(--paper)}
+.dock-in{max-width:68ch;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.modes{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.modes button{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 13px;cursor:pointer;font-size:.88rem;white-space:nowrap}
+.modes button:hover{border-color:var(--accent)}
+.compose{display:flex;gap:8px;align-items:flex-end}
+.compose textarea{flex:1;min-width:0;resize:none;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:11px 14px;min-height:48px;max-height:160px;line-height:1.4}
+.send{border:0;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:0 20px;height:48px;font-weight:700;cursor:pointer}
+.send.stop{background:var(--warn);color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+.fine{font-size:.78rem;color:var(--muted);margin:0}
+.dots::after{content:"…";animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+@media (prefers-reduced-motion: reduce){.dots::after{animation:none}}
+
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);padding:0;max-width:min(520px,calc(100vw - 32px));width:100%}
+dialog::backdrop{background:rgba(10,20,22,.55)}
+.dlg{padding:22px;display:flex;flex-direction:column;gap:14px}
+.dlg h3{font-family:var(--font-display);margin:0;font-size:1.25rem}
+.dlg p{margin:0;font-size:.93rem}
+.dlg label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:.9rem}
+.dlg input,.dlg select{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 11px;font-weight:400}
+.dlg .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.dlg .primary{border:0;background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:9px 18px;font-weight:700;cursor:pointer}
+.dlg .note{font-size:.8rem;color:var(--muted)}
+.dlg a{color:var(--accent)}
+
+@media (max-width:780px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .side{border-right:0;border-bottom:1px solid var(--line);padding:12px 16px;gap:10px;overflow:visible}
+  .brand p,.side .label,.keystate{display:none}
+  .brand h1{font-size:1.15rem}
+  .subjects{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .subjects button{font-size:.78rem;padding:7px 2px}
+  .topics{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:2px}
+  .topics li{flex:none}
+  .topics button{border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.85rem;white-space:nowrap}
+  .topics button .n{display:none}
+  .topics button[aria-current="true"]{border-color:var(--accent)}
+  .side-foot{flex-direction:row}
+  .side-foot .ghost{flex:1;padding:6px 8px;font-size:.82rem}
+  .now{padding:10px 16px}.chat{padding:16px}.dock{padding:10px 16px 12px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <h1>CXC study tutor</h1>
+      <p>Year 10 · Cayman · early CSEC entry</p>
+    </div>
+    <div>
+      <p class="label">Subject</p>
+      <div class="subjects" id="subjects"></div>
+    </div>
+    <div>
+      <p class="label">Syllabus topics</p>
+      <ul class="topics" id="topics"></ul>
+    </div>
+    <form class="own" id="ownForm">
+      <input id="ownTopic" type="text" maxlength="80" placeholder="Or type any topic" aria-label="Type your own topic">
+      <button type="submit">Set</button>
+    </form>
+    <div class="side-foot">
+      <p class="keystate" id="keyState"></p>
+      <button class="ghost" id="keyBtn" type="button">API key and settings</button>
+      <button class="ghost" id="clearBtn" type="button">Start a fresh lesson</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="now">
+      <span class="sub" id="nowSub"></span>
+      <h2 id="nowTopic"></h2>
+    </div>
+    <div class="chat" id="chat"><div class="thread" id="thread"></div></div>
+    <div class="dock">
+      <div class="dock-in">
+        <div class="modes" id="modes" aria-label="Ways to learn this topic"></div>
+        <form class="compose" id="compose">
+          <textarea id="box" rows="1" placeholder="Ask a question, or paste one you are stuck on" aria-label="Your question"></textarea>
+          <button class="send" id="sendBtn" type="submit">Ask</button>
+        </form>
+        <p class="fine">The tutor checks its working, but always compare with your teacher's notes and the official CXC syllabus.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<dialog id="keyDlg" aria-labelledby="keyTitle">
+  <form class="dlg" id="keyForm" method="dialog">
+    <h3 id="keyTitle">Connect the tutor to Claude</h3>
+    <p>The tutor uses your own Anthropic API key to ask Claude. Get one from the <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer">Anthropic Console</a> (a parent or teacher may need to set this up, since the account needs billing).</p>
+    <label>API key
+      <input id="keyInput" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
+    </label>
+    <label>Model
+      <select id="modelSel">
+        <option value="claude-opus-5-5">Claude Opus 5.5 (most accurate, recommended)</option>
+        <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (faster, about half the cost)</option>
+        <option value="claude-haiku-5-5">Claude Haiku 5.5 (cheapest, less careful on hard maths)</option>
+      </select>
+    </label>
+    <p class="note">The key is saved only in this browser on this device (localStorage) and is sent only to api.anthropic.com. Don't use this on a shared computer, and never put your key in a file you upload to GitHub.</p>
+    <div class="row">
+      <button type="button" class="ghost" id="keyForget">Remove key</button>
+      <button type="button" class="ghost" id="keyCancel">Cancel</button>
+      <button type="submit" class="primary" id="keySave">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="vendor/marked.min.js"></script>
+<script src="vendor/purify.min.js"></script>
+<script src="vendor/anthropic-sdk.min.js"></script>
+<script>
+const SUBJECTS = [
+  {id:"maths", name:"Mathematics", short:"Maths", topics:[
+    "Number theory and computation","Consumer arithmetic","Sets","Measurement","Statistics",
+    "Algebra","Relations, functions and graphs","Geometry and trigonometry","Vectors and matrices"]},
+  {id:"english", name:"English A", short:"English A", topics:[
+    "Reading comprehension","Summary writing","Grammar, punctuation and spelling",
+    "Letters, reports and emails","Short story writing","Descriptive writing",
+    "Argumentative essays","Paper 1 multiple choice skills"]},
+  {id:"science", name:"Integrated Science", short:"Int. Sci", topics:[
+    "Cells and reproduction","Food and nutrition","Transport systems in plants and humans",
+    "Respiration and air pollution","Excretion, senses and coordination",
+    "Electricity and lighting","Temperature control and ventilation","Machines and movement",
+    "Acids, bases and mixtures","Metals and non-metals","The solar system",
+    "Soil, water and the environment","Fossil fuels and alternative energy","Forces"]},
+  {id:"social", name:"Social Studies", short:"Soc. Stud", topics:[
+    "The family","Social groups and institutions","Government and elections",
+    "Population and human resources","Physical resources and sustainable development",
+    "Regional integration and CARICOM","Tourism","Consumer affairs","Communication"]}
+];
+const MODES = [
+  ["Teach me step by step","Teach me {t} from the beginning, step by step."],
+  ["Show a worked example","Show me a fully worked example on {t}, explaining every step."],
+  ["Explain it more simply","I don't fully get it yet. Explain {t} again in a simpler way, with an everyday example."],
+  ["Quiz me","Quiz me on {t}. Ask one question at a time and wait for my answer before marking it."],
+  ["Exam-style question","Give me one CSEC exam-style question on {t} with the marks shown. Wait for my answer, then mark it and show the full solution."],
+  ["Revision notes","Give me short revision notes on {t}: key facts, formulas or rules, and the mistakes students often make."]
+];
+const RULES = `You are a patient, encouraging tutor for a Year 10 student in the Cayman Islands (top set) who is preparing to sit CSEC exams early. CSEC is set by CXC, the Caribbean Examinations Council. Teach to the CSEC syllabus.
+
+Accuracy comes first:
+- Work every calculation out carefully, then check it a second way (for example substitute the answer back) before you show it. Never show an answer you have not checked.
+- If you are not sure about a fact, a syllabus detail or an exam format, say so plainly and tell the student to confirm it with their teacher or the official CXC syllabus. Never invent past-paper questions, dates or mark schemes; label practice questions as "exam-style".
+- If the student's working or answer is wrong, say so kindly, show exactly where it went wrong, and correct it.
+
+How to explain:
+- Use short sentences and plain words. Define each new term the first time you use it.
+- For a lesson, use this order with headings: The big idea, Step by step, Worked example, Common mistakes, Your turn (one short question for the student to try, without the answer).
+- Put the single most important rule or formula in a Markdown blockquote (a line starting with >) so it stands out.
+- Number the steps and show one step per line in worked examples. Say why each step is done.
+- Use Caribbean and Cayman contexts where natural (CI$ for money, local places, British spelling, metric units).
+- When quizzing, ask one question at a time, wait for the answer, then mark it and explain.
+- Keep answers focused: about 150 to 350 words unless the student asks for more.
+
+Formatting: Markdown only. Write maths in plain text with Unicode symbols such as × ÷ √ ² ³ π ≤ ≥ ° and fractions as 3/4. Do not use LaTeX, dollar-sign maths or images. Use a table when comparing things.`;
+
+const KEY = "cxc-tutor-v1", APIKEY = "cxc-tutor-apikey", MODELKEY = "cxc-tutor-model";
+const MODELS = ["claude-opus-5-5","claude-sonnet-5-5","claude-haiku-5-5"];
+let state = {subject:"maths", topic:SUBJECTS[0].topics[0], messages:[]};
+try{ const s = JSON.parse(localStorage.getItem(KEY)||"null"); if(s && s.subject && s.topic && Array.isArray(s.messages)) state = s; }catch(e){}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify({...state, messages:state.messages.slice(-40)})); }catch(e){} }
+function getKey(){ try{ return localStorage.getItem(APIKEY) || ""; }catch(e){ return ""; } }
+function getModel(){ try{ const m = localStorage.getItem(MODELKEY); return MODELS.includes(m) ? m : MODELS[0]; }catch(e){ return MODELS[0]; } }
+
+const $ = id => document.getElementById(id);
+const thread = $("thread"), chat = $("chat"), box = $("box"), sendBtn = $("sendBtn");
+let busy = false, ctrl = null;
+
+if(window.DOMPurify){
+  DOMPurify.addHook("afterSanitizeAttributes", n => {
+    if(n.tagName === "A"){
+      if(!/^https:\/\//.test(n.getAttribute("href")||"")) n.removeAttribute("href");
+      else { n.setAttribute("target","_blank"); n.setAttribute("rel","noopener noreferrer"); }
+    }
+  });
+}
+function renderMd(el, text){
+  if(window.marked && window.DOMPurify){
+    el.classList.remove("plain");
+    el.innerHTML = DOMPurify.sanitize(marked.parse(text, {gfm:true, breaks:true}), {
+      FORBID_TAGS:["style","form","input","button","textarea","select","img","svg","iframe"],
+      FORBID_ATTR:["style","color","bgcolor","class","id"]
+    });
+    el.querySelectorAll("table").forEach(t => { const w = document.createElement("div"); w.className = "tw"; t.replaceWith(w); w.appendChild(t); });
+  } else { el.classList.add("plain"); el.textContent = text; }
+}
+function subj(){ return SUBJECTS.find(s => s.id === state.subject) || SUBJECTS[0]; }
+
+function drawKeyState(){
+  const k = getKey(), el = $("keyState");
+  if(k){ el.className = "keystate"; el.textContent = "Connected · " + getModel().replace("claude-","").replace(/-(\d)-(\d)$/," $1.$2"); }
+  else { el.className = "keystate missing"; el.textContent = "No API key yet. Add one to start."; }
+}
+function drawSide(){
+  const sb = $("subjects"); sb.textContent = "";
+  SUBJECTS.forEach(s => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = s.short; b.title = s.name;
+    b.setAttribute("aria-pressed", String(s.id === state.subject));
+    b.onclick = () => { if(busy) return; state.subject = s.id; state.topic = s.topics[0]; state.messages = []; save(); drawAll(); };
+    sb.appendChild(b);
+  });
+  const ul = $("topics"); ul.textContent = "";
+  subj().topics.forEach((t,i) => {
+    const li = document.createElement("li"), b = document.createElement("button"); b.type = "button";
+    const n = document.createElement("span"); n.className = "n"; n.textContent = i+1;
+    const l = document.createElement("span"); l.textContent = t;
+    b.append(n,l); b.setAttribute("aria-current", String(t === state.topic));
+    b.onclick = () => setTopic(t);
+    li.appendChild(b); ul.appendChild(li);
+  });
+  $("nowSub").textContent = "CSEC " + subj().name;
+  $("nowTopic").textContent = state.topic;
+  drawKeyState();
+}
+function setTopic(t){ if(busy) return; state.topic = t; state.messages = []; save(); drawAll(); }
+
+function addMsg(role, text){
+  const d = document.createElement("div"); d.className = "msg " + (role === "user" ? "you" : "tutor");
+  if(role === "user"){ d.textContent = text; thread.appendChild(d); return d; }
+  const w = document.createElement("div"); w.className = "who"; w.textContent = "Tutor";
+  const b = document.createElement("div"); b.className = "body"; renderMd(b, text);
+  d.append(w,b); thread.appendChild(d); return b;
+}
+function welcome(){
+  const b = addMsg("assistant",
+    "## Ready to work on " + state.topic.toLowerCase() + "?\n\n" +
+    "I teach to the **CSEC " + subj().name + "** syllabus. Every lesson follows the same pattern, so you always know where you are:\n\n" +
+    "1. **The big idea** in plain words\n2. **Step by step**, one move per line\n3. **A worked example** with the reason for each step\n4. **Common mistakes** to avoid\n5. **Your turn**, a question I mark for you\n\n" +
+    "> Pick a way to learn below, or type any question. If something is unclear, say \"explain it more simply\" and I will try a different way.");
+  const row = document.createElement("div"); row.className = "starters";
+  MODES.slice(0,3).forEach(m => { const x = document.createElement("button"); x.type = "button"; x.textContent = m[0]; x.onclick = () => ask(m[1].replace("{t}", state.topic)); row.appendChild(x); });
+  b.parentNode.appendChild(row);
+}
+function drawThread(){
+  thread.textContent = "";
+  if(!state.messages.length) welcome();
+  else state.messages.forEach(m => addMsg(m.role, m.content));
+  chat.scrollTop = chat.scrollHeight;
+}
+function drawAll(){ drawSide(); drawThread(); }
+
+function setBusy(v){
+  busy = v; sendBtn.textContent = v ? "Stop" : "Ask"; sendBtn.classList.toggle("stop", v);
+  document.querySelectorAll("#modes button,.starters button,#clearBtn,#ownForm button,#keyBtn").forEach(b => b.disabled = v);
+}
+// The last 14 turns, starting on a student turn, so the conversation stays focused and affordable.
+function buildMessages(){
+  let h = state.messages.slice(-14);
+  while(h.length && h[0].role !== "user") h = h.slice(1);
+  return h.map(m => ({role:m.role, content:m.content}));
+}
+function systemPrompt(){ return RULES + "\n\nSubject: CSEC " + subj().name + "\nCurrent topic: " + state.topic; }
+
+function explainError(e){
+  const A = window.Anthropic;
+  if(A && e instanceof A.AuthenticationError) return "Your API key was not accepted. Check it in \"API key and settings\" and try again.";
+  if(A && e instanceof A.PermissionDeniedError) return "This API key isn't allowed to use that model. Try another model in \"API key and settings\".";
+  if(A && e instanceof A.NotFoundError) return "That model wasn't found for your account. Pick another model in \"API key and settings\".";
+  if(A && e instanceof A.RateLimitError) return "Too many questions in a short time. Wait a minute, then ask again.";
+  if(A && e instanceof A.BadRequestError){
+    const msg = (e.error && e.error.error && e.error.error.message) || e.message || "";
+    if(/credit|balance|billing/i.test(msg)) return "The Anthropic account has run out of credit. Add credit in the Anthropic Console, then ask again.";
+    return "Claude couldn't take that request: " + msg;
+  }
+  if(A && e instanceof A.APIConnectionError) return "The answer didn't come through. Check your internet connection and ask again.";
+  if(A && e instanceof A.APIError && e.status >= 500) return "Claude is busy or having a problem right now. Wait a moment, then ask again.";
+  return "Something went wrong: " + ((e && e.message) || "unknown error");
+}
+
+async function ask(text){
+  text = (text||"").trim(); if(!text || busy) return;
+  const apiKey = getKey();
+  if(!window.Anthropic){ showSystemError("The tutor's files didn't load. Make sure the vendor folder is next to index.html, then reload."); return; }
+  if(!apiKey){ box.value = text; openKeyDlg(); return; }
+
+  state.messages.push({role:"user", content:text}); save();
+  if(state.messages.length === 1) thread.textContent = "";
+  addMsg("user", text);
+  const body = addMsg("assistant", "");
+  body.innerHTML = '<span class="dots">Thinking</span>';
+  chat.scrollTop = chat.scrollHeight;
+  setBusy(true);
+  let latest = "", raf = 0;
+  const fail = msg => { body.textContent = ""; const p = document.createElement("p"); p.className = "err"; p.textContent = msg; body.appendChild(p); };
+  const paint = () => { raf = 0;
+    const near = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 120;
+    renderMd(body, latest); if(near) chat.scrollTop = chat.scrollHeight; };
+  try{
+    const model = getModel();
+    const client = new Anthropic({apiKey, dangerouslyAllowBrowser:true});
+    const params = {
+      model, max_tokens:16000,
+      thinking:{type:"adaptive"},
+      output_config:{effort:"medium"},
+      system: systemPrompt(),
+      messages: buildMessages()
+    };
+    // If Claude declines a request by mistake, let the API retry it on a fallback model (not offered for Haiku).
+    if(model !== "claude-haiku-5-5"){ params.betas = ["server-side-fallback-2026-07-01"]; params.fallbacks = "default"; }
+    ctrl = new AbortController();
+    const stream = client.beta.messages.stream(params, {signal: ctrl.signal});
+    stream.on("text", (_delta, snapshot) => { latest = snapshot; if(!raf) raf = requestAnimationFrame(paint); });
+    const msg = await stream.finalMessage();
+    if(raf){ cancelAnimationFrame(raf); raf = 0; }
+    const out = msg.content.filter(b => b.type === "text").map(b => b.text).join("") || latest;
+    if(msg.stop_reason === "refusal" && !out.trim()){
+      state.messages.pop(); save();
+      fail("The tutor couldn't answer that one. Try asking it a different way.");
+      return;
+    }
+    renderMd(body, out + (msg.stop_reason === "max_tokens" ? "\n\n*The answer was cut short. Ask me to continue.*" : ""));
+    state.messages.push({role:"assistant", content:out}); save();
+  }catch(e){
+    if(raf){ cancelAnimationFrame(raf); raf = 0; }
+    const aborted = ctrl && ctrl.signal.aborted;
+    if(aborted && latest){
+      renderMd(body, latest + "\n\n*Stopped.*"); state.messages.push({role:"assistant", content:latest}); save();
+    } else {
+      state.messages.pop(); save();
+      fail(aborted ? "Stopped before the answer started." : explainError(e));
+      box.value = text;
+    }
+  }finally{ ctrl = null; setBusy(false); }
+}
+function showSystemError(msg){
+  const b = addMsg("assistant", ""); const p = document.createElement("p"); p.className = "err"; p.textContent = msg; b.appendChild(p);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+// Settings dialog
+const dlg = $("keyDlg");
+function openKeyDlg(){ $("keyInput").value = getKey(); $("modelSel").value = getModel(); dlg.showModal(); $("keyInput").focus(); }
+$("keyBtn").onclick = () => { if(!busy) openKeyDlg(); };
+$("keyCancel").onclick = () => dlg.close();
+$("keyForget").onclick = () => { try{ localStorage.removeItem(APIKEY); }catch(e){} $("keyInput").value = ""; drawKeyState(); dlg.close(); };
+$("keyForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const k = $("keyInput").value.trim();
+  try{
+    if(k) localStorage.setItem(APIKEY, k); else localStorage.removeItem(APIKEY);
+    localStorage.setItem(MODELKEY, $("modelSel").value);
+  }catch(err){}
+  drawKeyState(); dlg.close();
+  if(k && box.value.trim()){ const t = box.value; box.value = ""; ask(t); }
+});
+
+MODES.forEach(m => { const b = document.createElement("button"); b.type = "button"; b.textContent = m[0]; b.onclick = () => ask(m[1].replace("{t}", state.topic)); $("modes").appendChild(b); });
+$("compose").addEventListener("submit", e => { e.preventDefault(); if(busy){ if(ctrl) ctrl.abort(); return; } const t = box.value; box.value = ""; box.style.height = "auto"; ask(t); });
+box.addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); $("compose").requestSubmit(); } });
+box.addEventListener("input", () => { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight, 160) + "px"; });
+$("ownForm").addEventListener("submit", e => { e.preventDefault(); const t = $("ownTopic").value.trim(); if(t){ $("ownTopic").value = ""; setTopic(t); } });
+$("clearBtn").onclick = () => { if(busy) return; state.messages = []; save(); drawThread(); };
+drawAll();
+if(!getKey()) openKeyDlg();
+</script>
+</body>
+</html>
